@@ -183,6 +183,54 @@
   <button type="submit" style="padding:6px 14px; font-size:0.85rem">表示</button>
 </form>
 
+<h2 id="review-section">商品一覧と分類チェック{% if selected_month_label %}（{{ selected_month_label }}）{% endif %}</h2>
+{% if not selected_month %}
+<div class="card">
+  <p class="muted" style="font-size:0.85rem; margin:0">
+    月を選択すると、その月の商品を一覧で分類チェック・修正できます。
+  </p>
+</div>
+{% else %}
+<div class="card" style="overflow-x:auto">
+  <p class="muted" style="font-size:0.85rem; margin-top:0">
+    {{ review_items|length }}件。分類が誤っている場合はプルダウンで選び直して保存してください。
+  </p>
+  <table>
+    <thead>
+      <tr><th>日付</th><th>店舗</th><th>品名</th><th class="num">金額</th><th>分類を修正</th></tr>
+    </thead>
+    <tbody>
+      {% for it in review_items %}
+      <tr id="row-{{ it.id }}">
+        <td>{{ it.date }}</td>
+        <td>{{ it.store }}</td>
+        <td>{{ it.name }}</td>
+        <td class="num">{{ "{:,.0f}".format(it.amount) }}</td>
+        <td>
+          <form action="{{ url_for('results_set_category') }}" method="post" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
+            <input type="hidden" name="item_id" value="{{ it.id }}">
+            <input type="hidden" name="name" value="{{ it.name }}">
+            <input type="hidden" name="month" value="{{ selected_month or '' }}">
+            <select name="category">
+              {% for c in all_categories %}
+                <option value="{{ c }}" {% if c == it.category %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" style="padding:5px 10px; font-size:0.82rem">保存</button>
+            {% if it.category_override %}<span class="muted" title="手動で分類を固定済み">🔒</span>{% endif %}
+            <label style="font-size:0.75rem; color:var(--text-secondary); display:flex; align-items:center; gap:4px; white-space:nowrap">
+              <input type="checkbox" name="also_keyword" value="1">
+              同じ品名も一括修正
+            </label>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
 <h2>購入店舗と金額の一覧（グループ別・日付順）{% if selected_month_label %}（{{ selected_month_label }}）{% endif %}</h2>
 {% for section in daily_group_sections %}
 <div class="card" style="overflow-x:auto{% if not loop.first %}; margin-top:12px{% endif %}">

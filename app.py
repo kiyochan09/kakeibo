@@ -253,6 +253,7 @@ def results():
         blank_store_counts_by_date=blank_store_counts_by_date,
         daily_group_sections=build_daily_group_sections(month, store_groups),
         manual_items=db.get_manual_items(month=month),
+        review_items=items,
         today=datetime.now().strftime("%Y-%m-%d"),
         **summary,
     )
@@ -261,6 +262,27 @@ def results():
 def results_redirect(month, anchor=None):
     url = url_for("results", month=month) if month else url_for("results")
     return redirect(f"{url}#{anchor}" if anchor else url)
+
+
+@app.route("/results/set-category", methods=["POST"])
+def results_set_category():
+    item_id = request.form.get("item_id", "")
+    category = request.form.get("category", "").strip()
+    name = request.form.get("name", "").strip()
+    also_keyword = request.form.get("also_keyword") == "1"
+    month = request.form.get("month") or None
+
+    if item_id.isdigit() and category in db.get_categories():
+        db.set_item_category(int(item_id), category)
+        if also_keyword and name:
+            data = load_keywords()
+            bucket = data["item_keywords"].setdefault(category, [])
+            if name not in bucket:
+                bucket.append(name)
+            save_keywords(data)
+            db.reclassify_all()
+
+    return results_redirect(month, f"row-{item_id}" if item_id.isdigit() else "review-section")
 
 
 @app.route("/confirm", methods=["POST"])
