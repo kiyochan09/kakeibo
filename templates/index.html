@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <form class="upload-form" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+    <p style="margin-top:0">TSVファイルを選択してアップロードしてください</p>
+    <input type="file" name="file" accept=".tsv,.csv,text/tab-separated-values" required>
+    <div style="margin-top:16px">
+      <button type="submit">アップロードして分類</button>
+    </div>
+  </form>
+  <p class="muted" style="font-size:0.85rem; margin-top:16px">
+    対応形式: 日付・企業名・お店・電話番号・カテゴリー・出金・入金・品名・単価・数量・メモ の列を持つTSV（UTF-8 / Shift-JIS）。
+    取り込んだデータは蓄積されます。同じファイルを再度アップロードしても重複登録されません。
+  </p>
+  <p style="margin-top:16px">
+    {% if item_count %}<a class="button" href="{{ url_for('results') }}">蓄積データを見る（{{ item_count }}件）</a>{% endif %}
+    <a href="{{ url_for('groups') }}" style="margin-left:12px; font-size:0.9rem">店舗グループの設定</a>
+    <a href="{{ url_for('search') }}" style="margin-left:12px; font-size:0.9rem">商品検索・分類修正</a>
+  </p>
+</div>
+
+{% if imports %}
+<h2>取り込み履歴</h2>
+<div class="card" style="overflow-x:auto">
+  <table>
+    <thead>
+      <tr><th>日時</th><th>ファイル名</th><th class="num">件数</th><th class="num">新規登録</th></tr>
+    </thead>
+    <tbody>
+      {% for imp in imports %}
+      <tr>
+        <td>{{ imp.imported_at[:16].replace("T", " ") }}</td>
+        <td>{{ imp.filename }}</td>
+        <td class="num">{{ imp.row_count }}</td>
+        <td class="num">{{ imp.new_row_count }}{% if imp.new_row_count < imp.row_count %} <span class="muted">(重複{{ imp.row_count - imp.new_row_count }}件を除外)</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

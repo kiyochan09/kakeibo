@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<nav><a href="{{ url_for('index') }}">&larr; アップロードに戻る</a> ・ <a href="{{ url_for('results') }}">集計結果を見る</a></nav>
+
+<h2>商品を検索して分類を修正</h2>
+<div class="card">
+  <form action="{{ url_for('search') }}" method="get" style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end">
+    <label style="font-size:0.8rem; color:var(--text-secondary)">キーワード（品名）<br>
+      <input type="text" name="q" value="{{ keyword }}" placeholder="例: パン" style="padding:7px; width:160px">
+    </label>
+    <label style="font-size:0.8rem; color:var(--text-secondary)">日付<br>
+      <input type="text" name="date" value="{{ date }}" placeholder="例: 2026/07 または 2026/07/15" style="padding:7px; width:170px">
+    </label>
+    <label style="font-size:0.8rem; color:var(--text-secondary)">店舗<br>
+      <input type="text" name="store" value="{{ store }}" placeholder="例: コメリ" style="padding:7px; width:150px">
+    </label>
+    <label style="font-size:0.8rem; color:var(--text-secondary)">現在の分類<br>
+      <select name="filter_category" style="padding:7px">
+        <option value="">すべて</option>
+        {% for c in all_categories %}
+          <option value="{{ c }}" {% if c == filter_category %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" style="padding:8px 16px">検索</button>
+  </form>
+  <p class="muted" style="font-size:0.8rem; margin:12px 0 0">
+    いずれか1つ以上入力してください。日付は前方一致（「2026/07」で7月全体、「2026/07/15」で特定日）で絞り込めます。
+  </p>
+</div>
+
+{% if has_query %}
+<h2>検索結果（{{ results|length }}件{% if results|length == 300 %}、最大300件まで表示{% endif %}）</h2>
+<div class="card" style="overflow-x:auto">
+  {% if not results %}
+  <p class="muted" style="font-size:0.85rem; margin:0">該当する商品が見つかりませんでした。</p>
+  {% else %}
+  <table>
+    <thead>
+      <tr><th>日付</th><th>店舗</th><th>品名</th><th class="num">金額</th><th>現在の分類</th><th>分類を修正</th></tr>
+    </thead>
+    <tbody>
+      {% for it in results %}
+      <tr id="row-{{ it.id }}">
+        <td>{{ it.date }}</td>
+        <td>{{ it.store }}</td>
+        <td>{{ it.name }}</td>
+        <td class="num">{{ "{:,.0f}".format(it.amount) }}</td>
+        <td>{{ it.category }}{% if it.category_override %} <span class="muted" title="手動で分類を固定済み">🔒</span>{% endif %}</td>
+        <td>
+          <form action="{{ url_for('search_set_category') }}" method="post" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
+            <input type="hidden" name="item_id" value="{{ it.id }}">
+            <input type="hidden" name="name" value="{{ it.name }}">
+            <input type="hidden" name="q" value="{{ keyword }}">
+            <input type="hidden" name="date" value="{{ date }}">
+            <input type="hidden" name="store" value="{{ store }}">
+            <input type="hidden" name="filter_category" value="{{ filter_category }}">
+            <select name="category">
+              {% for c in categories %}
+                <option value="{{ c }}" {% if c == it.category %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" style="padding:5px 10px; font-size:0.82rem">保存</button>
+            <label style="font-size:0.75rem; color:var(--text-secondary); display:flex; align-items:center; gap:4px; white-space:nowrap">
+              <input type="checkbox" name="also_keyword" value="1">
+              同じ品名の他の記録も一括修正
+            </label>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

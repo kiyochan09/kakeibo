@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<nav><a href="{{ url_for('index') }}">&larr; アップロードに戻る</a> ・ <a href="{{ url_for('results') }}">集計結果を見る</a> ・ <a href="{{ url_for('search') }}">商品検索・分類修正</a></nav>
+
+<h2>グループ名の設定</h2>
+<div class="card">
+  <form action="{{ url_for('groups_create') }}" method="post" style="display:flex; gap:8px; align-items:center">
+    <input type="text" name="name" placeholder="例: スーパー、ドラッグストア、ネット通販" style="flex:1; padding:8px" required>
+    <button type="submit">グループを追加</button>
+  </form>
+
+  {% if groups %}
+  <table style="margin-top:16px">
+    <thead><tr><th>グループ名</th><th></th></tr></thead>
+    <tbody>
+      {% for g in groups %}
+      <tr>
+        <td>{{ g.name }}</td>
+        <td style="text-align:right">
+          <form action="{{ url_for('groups_delete') }}" method="post" style="display:inline"
+                onsubmit="return confirm('「{{ g.name }}」を削除しますか？割り当てられている店舗も未設定に戻ります。');">
+            <input type="hidden" name="group_id" value="{{ g.id }}">
+            <button type="submit" style="background:var(--cat-unclassified); padding:4px 10px; font-size:0.8rem">削除</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted" style="font-size:0.85rem; margin-top:16px">まだグループがありません。上のフォームから追加してください。</p>
+  {% endif %}
+</div>
+
+<h2>店舗のグループ登録</h2>
+<div class="card" style="overflow-x:auto">
+  {% if not groups %}
+  <p class="muted" style="font-size:0.85rem; margin-top:0">先にグループ名を追加すると、ここで店舗ごとに割り当てられます。</p>
+  {% elif not stores %}
+  <p class="muted" style="font-size:0.85rem; margin-top:0">まだ取り込まれた店舗データがありません。先にTSVをアップロードしてください。</p>
+  {% else %}
+  <table>
+    <thead><tr><th>店舗</th><th>現在のグループ</th><th>グループ登録</th><th>店舗名変更</th></tr></thead>
+    <tbody>
+      {% for store in stores %}
+      <tr>
+        <td>{{ store }}</td>
+        <td>{{ store_groups[store].name if store in store_groups else "未設定" }}</td>
+        <td>
+          <form action="{{ url_for('groups_assign') }}" method="post" style="display:flex; gap:6px; align-items:center">
+            <input type="hidden" name="store" value="{{ store }}">
+            <select name="group_id">
+              <option value="">未設定</option>
+              {% for g in groups %}
+              <option value="{{ g.id }}" {% if store in store_groups and store_groups[store].id == g.id %}selected{% endif %}>{{ g.name }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" style="padding:5px 10px; font-size:0.82rem">登録</button>
+          </form>
+        </td>
+        <td>
+          <details>
+            <summary style="cursor:pointer; font-size:0.8rem; color:var(--text-secondary)">変更</summary>
+            <form action="{{ url_for('stores_rename') }}" method="post"
+                  style="display:flex; gap:6px; align-items:center; margin-top:6px"
+                  onsubmit="return confirm('「{{ store }}」の全レコードを新しい店舗名に変更します。同名の店舗が既にある場合はそちらに統合されます。よろしいですか？');">
+              <input type="hidden" name="old_name" value="{{ store }}">
+              <input type="text" name="new_name" value="{{ store }}" style="width:180px">
+              <button type="submit" style="padding:5px 10px; font-size:0.82rem">保存</button>
+            </form>
+          </details>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}
