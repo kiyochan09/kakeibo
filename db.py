@@ -49,6 +49,13 @@ CREATE TABLE IF NOT EXISTS categories (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT UNIQUE NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS entry_templates (
+  store TEXT PRIMARY KEY,
+  category TEXT NOT NULL,
+  amount REAL,
+  memo TEXT
+);
 """
 
 
@@ -80,6 +87,16 @@ def init_db():
 
 def month_of(date_str):
     return date_str.replace("/", "-")[:7]
+
+
+def _scope_clause(month=None, year=None):
+    """Common (month OR year) filter used by several queries. A specific
+    month always wins over a year filter when both are given."""
+    if month:
+        return "month = ?", [month]
+    if year:
+        return "month LIKE ?", [f"{year}-%"]
+    return "1=1", []
 
 
 def insert_items(items, source_file):
@@ -210,6 +227,39 @@ def search_items(keyword=None, date=None, store=None, category=None, month=None,
     return [dict(r) for r in rows]
 
 
+def save_template(store, category, amount, memo):
+    conn = get_conn()
+    conn.execute(
+        "INSERT INTO entry_templates (store, category, amount, memo) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT(store) DO UPDATE SET category = excluded.category, "
+        "amount = excluded.amount, memo = excluded.memo",
+        (store, category, amount, memo),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_templates():
+    conn = get_conn()
+    rows = conn.execute("SELECT * FROM entry_templates ORDER BY store").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def get_template(store):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM entry_templates WHERE store = ?", (store,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def delete_template(store):
+    conn = get_conn()
+    conn.execute("DELETE FROM entry_templates WHERE store = ?", (store,))
+    conn.commit()
+    conn.close()
+
+
 def insert_manual_entry(date, store, amount, category, memo=""):
     conn = get_conn()
     now = datetime.now(timezone.utc).isoformat()
@@ -235,18 +285,13 @@ def insert_manual_entry(date, store, amount, category, memo=""):
     conn.close()
 
 
-def get_manual_items(month=None):
+def get_manual_items(month=None, year=None):
+    clause, params = _scope_clause(month, year)
     conn = get_conn()
-    if month:
-        rows = conn.execute(
-            "SELECT * FROM items WHERE raw_category = ? AND month = ? ORDER BY date, id",
-            (MANUAL_RAW_CATEGORY, month),
-        ).fetchall()
-    else:
-        rows = conn.execute(
-            "SELECT * FROM items WHERE raw_category = ? ORDER BY date, id",
-            (MANUAL_RAW_CATEGORY,),
-        ).fetchall()
+    rows = conn.execute(
+        f"SELECT * FROM items WHERE raw_category = ? AND {clause} ORDER BY date, id",
+        [MANUAL_RAW_CATEGORY, *params],
+    ).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
@@ -287,16 +332,23 @@ def update_item(item_id, store=None, name=None):
     conn.close()
 
 
-def get_blank_store_items(month=None):
+def get_blank_store_items(month=None, year=None):
+    clause, params = _scope_clause(month, year)
     conn = get_conn()
-    if month:
-        rows = conn.execute(
-            "SELECT * FROM items WHERE trim(store) = '' AND month = ? ORDER BY date, id", (month,)
-        ).fetchall()
-    else:
-        rows = conn.execute(
-            "SELECT * FROM items WHERE trim(store) = '' ORDER BY date, id"
-        ).fetchall()
+    rows = conn.execute(
+        f"SELECT * FROM items WHERE trim(store) = '' AND {clause} ORDER BY date, id", params
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def get_unclassified_items():
+    """All-time, not month/year scoped: this feeds the always-on maintenance
+    list on the search/fix page, not a period report."""
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM items WHERE category = '未分類' ORDER BY date, store, id"
+    ).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
@@ -351,33 +403,35 @@ def get_months():
     return [r["month"] for r in rows]
 
 
-def get_items(month=None):
+def get_years():
     conn = get_conn()
-    if month:
-        rows = conn.execute(
-            "SELECT * FROM items WHERE month = ? ORDER BY date, store, id", (month,)
-        ).fetchall()
-    else:
-        rows = conn.execute("SELECT * FROM items ORDER BY date, store, id").fetchall()
+    rows = conn.execute(
+        "SELECT DISTINCT substr(month, 1, 4) AS year FROM items ORDER BY year"
+    ).fetchall()
+    conn.close()
+    return [r["year"] for r in rows]
+
+
+def get_items(month=None, year=None):
+    clause, params = _scope_clause(month, year)
+    conn = get_conn()
+    rows = conn.execute(
+        f"SELECT * FROM items WHERE {clause} ORDER BY date, store, id", params
+    ).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
 
-def get_daily_store_totals(month=None):
+def get_daily_store_totals(month=None, year=None):
     """One row per (date, store) — i.e. one purchase trip — ordered by date,
     for a date-ordered store/amount list."""
+    clause, params = _scope_clause(month, year)
     conn = get_conn()
-    if month:
-        rows = conn.execute(
-            "SELECT date, store, SUM(amount) AS amount FROM items WHERE month = ? "
-            "GROUP BY date, store ORDER BY date, store",
-            (month,),
-        ).fetchall()
-    else:
-        rows = conn.execute(
-            "SELECT date, store, SUM(amount) AS amount FROM items "
-            "GROUP BY date, store ORDER BY date, store"
-        ).fetchall()
+    rows = conn.execute(
+        f"SELECT date, store, SUM(amount) AS amount FROM items WHERE {clause} "
+        "GROUP BY date, store ORDER BY date, store",
+        params,
+    ).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 

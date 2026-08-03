@@ -1,0 +1,27 @@
+// receipt-classifier 起動用 XYplorer ユーザーコマンド
+//
+// XYplorerがこの環境に無いため実際の動作確認はできていません。
+// 公式サイト(xyplorer.com)のフォーラム・チュートリアルで確認できた
+// 実例に基づいて書いています。うまく動かない場合は下の「動かない場合」を参照してください。
+//
+// 使い方:
+// Tools > Customize Toolbar (または Configuration > Toolbar) > New Button
+// の Command タブに、以下のどちらか1行を貼り付けてください。
+
+// --- 推奨: open コマンド ---
+// open はWindowsのファイル関連付け(ShellExecute)を使って起動するため、
+// .bat ファイルの起動に向いています。
+open "C:\Users\natur\Documents\receipt-classifier\start.bat";
+
+
+// --- 代替: run コマンド ---
+// 作業フォルダも明示したい場合はこちら。
+run "C:\Users\natur\Documents\receipt-classifier\start.bat", "C:\Users\natur\Documents\receipt-classifier";
+
+
+// ---- 動かない場合 ----
+// 1. XYplorerのメニュー Help > Script Commands Reference (または F1) を開き、
+//    「open」「run」で検索して正式なパラメータ順序を確認してください。
+// 2. パスにスペースが含まれる場合は open/run の引数全体を "" で囲み、
+//    内部の " は "" のように二重にしてエスケープします。
+//    例: open """C:\Program Files\...\start.bat""";

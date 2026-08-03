@@ -1,0 +1,47 @@
+{% macro manual_item_row(it, categories, selected_month, selected_year, return_to) %}
+<tr>
+  <td>{{ it.date }}</td>
+  <td>{{ it.store }}</td>
+  <td>{{ it.name if it.name != it.store else "" }}</td>
+  <td class="num">{{ "{:,.0f}".format(it.amount) }}</td>
+  <td>{{ it.category }}</td>
+  <td>
+    <details>
+      <summary style="cursor:pointer; font-size:0.8rem; color:var(--text-secondary)">修正</summary>
+      <form action="{{ url_for('manual_update') }}" method="post"
+            style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px">
+        <input type="hidden" name="item_id" value="{{ it.id }}">
+        <input type="hidden" name="month" value="{{ selected_month or '' }}">
+        <input type="hidden" name="year" value="{{ selected_year or '' }}">
+        <input type="hidden" name="return_to" value="{{ return_to }}">
+        <input type="date" name="date" value="{{ it.date.replace('/', '-') }}" style="padding:6px">
+        <input type="text" name="store" value="{{ it.store }}" placeholder="支払先" style="width:130px; padding:6px">
+        <input type="number" name="amount" value="{{ it.amount|int }}" min="0" step="1" style="width:90px; padding:6px">
+        <select name="category" style="padding:6px">
+          {% for c in categories %}<option value="{{ c }}" {% if c == it.category %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+        <input type="text" name="memo" value="{{ it.name }}" placeholder="メモ" style="width:120px; padding:6px">
+        <button type="submit" style="padding:5px 10px; font-size:0.82rem">保存</button>
+      </form>
+      <form action="{{ url_for('manual_delete') }}" method="post" style="margin-top:6px; display:inline"
+            onsubmit="return confirm('「{{ it.date }} {{ it.store }} {{ it.amount|int }}円」を削除しますか？');">
+        <input type="hidden" name="item_id" value="{{ it.id }}">
+        <input type="hidden" name="month" value="{{ selected_month or '' }}">
+        <input type="hidden" name="year" value="{{ selected_year or '' }}">
+        <input type="hidden" name="return_to" value="{{ return_to }}">
+        <button type="submit" style="background:var(--cat-unclassified); padding:4px 10px; font-size:0.8rem">削除</button>
+      </form>
+      <form action="{{ url_for('manual_templates_create') }}" method="post" style="margin-top:6px; display:inline">
+        <input type="hidden" name="store" value="{{ it.store }}">
+        <input type="hidden" name="category" value="{{ it.category }}">
+        <input type="hidden" name="amount" value="{{ it.amount|int }}">
+        <input type="hidden" name="memo" value="{{ it.name if it.name != it.store else '' }}">
+        <input type="hidden" name="month" value="{{ selected_month or '' }}">
+        <input type="hidden" name="year" value="{{ selected_year or '' }}">
+        <input type="hidden" name="return_to" value="{{ return_to }}">
+        <button type="submit" style="padding:4px 10px; font-size:0.8rem" title="この内容をテンプレートとして登録します">テンプレートに登録</button>
+      </form>
+    </details>
+  </td>
+</tr>
+{% endmacro %}

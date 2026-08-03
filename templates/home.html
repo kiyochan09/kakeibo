@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+
+<form action="{{ url_for('home') }}#top" method="get" style="display:flex; gap:16px; align-items:center; margin-bottom:16px; flex-wrap:wrap">
+  <span style="display:flex; gap:8px; align-items:center">
+    <label style="font-size:0.85rem; color:var(--text-secondary)">年:</label>
+    <select name="year" style="padding:6px 8px">
+      <option value="" {% if not selected_year %}selected{% endif %}>全期間</option>
+      {% for y in years %}
+        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}年</option>
+      {% endfor %}
+    </select>
+  </span>
+  <button type="submit" style="padding:6px 14px; font-size:0.85rem">表示</button>
+  <span class="muted" style="font-size:0.78rem">年を選ぶと、その年の円グラフが表示されます</span>
+</form>
+
+<div class="card">
+  <p class="sub" style="margin:0">
+    {% if selected_year_label %}{{ selected_year_label }}の合計購入額{% else %}全期間の合計購入額{% endif %}:
+    <strong>{{ "{:,.0f}".format(grand_total) }} 円</strong>
+  </p>
+  {% if selected_year_label %}
+  <p style="margin-top:8px">
+    <a class="button" href="{{ url_for('results', year=selected_year) }}">この年の集計結果を見る</a>
+  </p>
+  {% endif %}
+</div>
+
+{% if monthly_table %}
+<h2>月別推移{% if not selected_year %}（直近12ヶ月）{% endif %}</h2>
+<div class="card">
+  <div class="legend">
+    {% for c in all_categories %}
+      <span><span class="swatch" style="background:var(--{{ category_colors[c] }})"></span>{{ c }}</span>
+    {% endfor %}
+  </div>
+  {% for row in monthly_table %}
+    <div class="bar-row">
+      <a class="bar-label" href="{{ url_for('results', month=row.month) }}"
+         style="{% if row.month == selected_month %}color:var(--text-primary); font-weight:600;{% endif %}">{{ row.label }}</a>
+      <div class="bar-outer">
+        <div class="bar-fill" style="width: {{ (row.total / monthly_max * 100) if monthly_max else 0 }}%">
+          {% for c in all_categories %}
+            {% set seg = row.categories[c] %}
+            {% if seg > 0 %}
+              <div class="bar-seg" title="{{ c }}: {{ '{:,.0f}'.format(seg) }}円" style="width: {{ seg / row.total * 100 }}%; background:var(--{{ category_colors[c] }})"></div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      <div class="bar-amount">{{ "{:,.0f}".format(row.total) }}円</div>
+    </div>
+  {% endfor %}
+  <p style="margin:16px 0 0">
+    <a href="{{ url_for('home') }}" style="font-size:0.85rem; {% if not selected_year %}font-weight:600;{% endif %}">全期間を表示</a>
+  </p>
+</div>
+{% endif %}
+
+{% if pie_slices %}
+<h2>年間の費目別支出（円グラフ）（{{ selected_year_label }}）</h2>
+<div class="card" style="display:flex; gap:28px; flex-wrap:wrap; align-items:center">
+  <svg viewBox="0 0 220 220" width="220" height="220" style="flex-shrink:0">
+    {% for s in pie_slices %}
+      <path d="{{ s.path }}" fill="var(--{{ s.color_var }})" stroke="var(--surface-1)" stroke-width="1.5">
+        <title>{{ s.category }}: {{ "{:,.0f}".format(s.amount) }}円（{{ "%.1f"|format(s.pct) }}%）</title>
+      </path>
+    {% endfor %}
+  </svg>
+  <table style="width:auto">
+    <thead>
+      <tr><th>費目</th><th class="num">金額</th><th class="num">割合</th></tr>
+    </thead>
+    <tbody>
+      {% for s in pie_slices %}
+      <tr>
+        <td><span class="swatch" style="background:var(--{{ s.color_var }})"></span> {{ s.category }}</td>
+        <td class="num">{{ "{:,.0f}".format(s.amount) }}円</td>
+        <td class="num">{{ "%.1f"|format(s.pct) }}%</td>
+      </tr>
+      {% endfor %}
+      <tr>
+        <td><strong>合計</strong></td>
+        <td class="num"><strong>{{ "{:,.0f}".format(pie_total) }}円</strong></td>
+        <td class="num">100.0%</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

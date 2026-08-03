@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% import "_manual_row.html" as manual_macros %}
+{% block content %}
+
+<h2 id="manual-form">支出を手入力で追加</h2>
+<div class="card">
+  <p class="muted" style="font-size:0.85rem; margin-top:0">
+    公共料金など、レシート取り込みにない支出をここから追加できます。
+  </p>
+
+  {% if templates %}
+  <form action="{{ url_for('data_page') }}#manual-form" method="get" style="display:flex; gap:8px; align-items:center; margin-bottom:14px">
+    <input type="hidden" name="month" value="{{ selected_month or '' }}">
+    <input type="hidden" name="year" value="{{ selected_year or '' }}">
+    <label style="font-size:0.8rem; color:var(--text-secondary)">テンプレート入力:</label>
+    <select name="template" style="padding:6px">
+      <option value="">選択してください</option>
+      {% for t in templates %}
+        <option value="{{ t.store }}" {% if selected_template and selected_template.store == t.store %}selected{% endif %}>
+          {{ t.store }}（{{ t.category }}{% if t.memo %}・{{ t.memo }}{% endif %}）
+        </option>
+      {% endfor %}
+    </select>
+    <button type="submit" style="padding:6px 12px; font-size:0.82rem">呼び出す</button>
+  </form>
+  {% endif %}
+
+  <form action="{{ url_for('manual') }}" method="post" style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end">
+    <input type="hidden" name="month" value="{{ selected_month or '' }}">
+    <input type="hidden" name="year" value="{{ selected_year or '' }}">
+    <label style="font-size:0.8rem; color:var(--text-secondary)">日付<br>
+      <input type="date" name="date" value="{{ today }}" required style="padding:7px">
+    </label>
+    <label style="font-size:0.8rem; color:var(--text-secondary)">支払先<br>
+      <input type="text" name="store" placeholder="例: 東京電力" required style="padding:7px; width:160px"
+             value="{{ selected_template.store if selected_template else '' }}">
+    </label>
+    <label style="font-size:0.8rem; color:var(--text-secondary)">金額<br>
+      <input type="number" name="amount" min="0" step="1" placeholder="円" required style="padding:7px; width:100px"
+             value="{{ selected_template.amount|int if selected_template and selected_template.amount else '' }}">
+    </label>
+    <label style="font-size:0.8rem; color:var(--text-secondary)">費目<br>
+      <select name="category" style="padding:7px">
+        {% for c in categories %}
+          <option value="{{ c }}" {% if selected_template and selected_template.category == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="font-size:0.8rem; color:var(--text-secondary)">メモ（任意）<br>
+      <input type="text" name="memo" placeholder="例: 8月分" style="padding:7px; width:140px"
+             value="{{ selected_template.memo if selected_template else '' }}">
+    </label>
+    <button type="submit">追加</button>
+    <button type="submit" formaction="{{ url_for('manual_templates_create') }}" formnovalidate
+            title="現在の支払先・金額・費目・メモをテンプレートとして保存します。金額は空欄でも登録できます">テンプレートとして登録</button>
+  </form>
+
+  {% if templates %}
+  <details style="margin-top:16px">
+    <summary style="cursor:pointer; font-size:0.85rem; color:var(--text-secondary)">テンプレートの管理</summary>
+    <ul style="list-style:none; margin:12px 0 0; padding:0; display:flex; gap:8px; flex-wrap:wrap">
+      {% for t in templates %}
+      <li style="display:flex; align-items:center; gap:4px; background:var(--gridline); border-radius:4px; padding:4px 4px 4px 10px; font-size:0.82rem">
+        {{ t.store }}（{{ t.category }}{% if t.amount %}・{{ "{:,.0f}".format(t.amount) }}円{% endif %}）
+        <form action="{{ url_for('manual_templates_delete') }}" method="post" style="display:inline">
+          <input type="hidden" name="store" value="{{ t.store }}">
+          <input type="hidden" name="month" value="{{ selected_month or '' }}">
+          <input type="hidden" name="year" value="{{ selected_year or '' }}">
+          <button type="submit" style="background:none; color:var(--text-muted); padding:2px 6px; font-size:0.9rem">&times;</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</div>
+
+<form action="{{ url_for('data_page') }}#manual-section" method="get" style="display:flex; gap:16px; align-items:center; margin:24px 0 -8px; flex-wrap:wrap">
+  <span style="display:flex; gap:8px; align-items:center">
+    <label style="font-size:0.85rem; color:var(--text-secondary)">年:</label>
+    <select name="year" style="padding:6px 8px">
+      <option value="" {% if not selected_year %}selected{% endif %}>全期間</option>
+      {% for y in years %}
+        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}年</option>
+      {% endfor %}
+    </select>
+  </span>
+  <span style="display:flex; gap:8px; align-items:center">
+    <label style="font-size:0.85rem; color:var(--text-secondary)">月:</label>
+    <select name="month" style="padding:6px 8px">
+      <option value="" {% if not selected_month %}selected{% endif %}>指定なし</option>
+      {% for m in months %}
+        <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ month_labels[m] }}</option>
+      {% endfor %}
+    </select>
+  </span>
+  <button type="submit" style="padding:6px 14px; font-size:0.85rem">表示</button>
+  <span class="muted" style="font-size:0.78rem">月を指定すると年の指定より優先されます</span>
+</form>
+
+<h2 id="manual-section">手入力した支出（{{ manual_items|length }}件）{% if selected_month_label %}（{{ selected_month_label }}）{% elif selected_year_label %}（{{ selected_year_label }}）{% endif %}</h2>
+{% if not selected_month and not selected_year %}
+<div class="card">
+  <p class="muted" style="font-size:0.85rem; margin:0">
+    月または年を選択すると、その期間に入力した支出が一覧表示されます。
+  </p>
+</div>
+{% elif manual_items %}
+<div class="card" style="overflow-x:auto">
+  <table>
+    <thead>
+      <tr><th>日付</th><th>支払先</th><th>メモ</th><th class="num">金額</th><th>費目</th><th>修正</th></tr>
+    </thead>
+    <tbody>
+      {% for it in manual_items %}
+        {{ manual_macros.manual_item_row(it, categories, selected_month, selected_year, "data") }}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2>TSVアップロード</h2>
+<div class="card">
+  <form class="upload-form" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+    <p style="margin-top:0">TSVファイルを選択してアップロードしてください</p>
+    <input type="file" name="file" accept=".tsv,.csv,text/tab-separated-values" required>
+    <div style="margin-top:16px">
+      <button type="submit">アップロードして分類</button>
+    </div>
+  </form>
+  <p class="muted" style="font-size:0.85rem; margin-top:16px">
+    対応形式: 日付・企業名・お店・電話番号・カテゴリー・出金・入金・品名・単価・数量・メモ の列を持つTSV（UTF-8 / Shift-JIS）。
+    取り込んだデータは蓄積されます。同じファイルを再度アップロードしても重複登録されません。
+  </p>
+  {% if item_count %}
+  <p style="margin-top:16px"><a class="button" href="{{ url_for('results') }}">蓄積データを見る（{{ item_count }}件）</a></p>
+  {% endif %}
+</div>
+
+{% if imports %}
+<h2>取り込み履歴</h2>
+<div class="card" style="overflow-x:auto">
+  <table>
+    <thead>
+      <tr><th>日時</th><th>ファイル名</th><th class="num">件数</th><th class="num">新規登録</th></tr>
+    </thead>
+    <tbody>
+      {% for imp in imports %}
+      <tr>
+        <td>{{ imp.imported_at[:16].replace("T", " ") }}</td>
+        <td>{{ imp.filename }}</td>
+        <td class="num">{{ imp.row_count }}</td>
+        <td class="num">{{ imp.new_row_count }}{% if imp.new_row_count < imp.row_count %} <span class="muted">(重複{{ imp.row_count - imp.new_row_count }}件を除外)</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

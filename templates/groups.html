@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
-<nav><a href="{{ url_for('index') }}">&larr; アップロードに戻る</a> ・ <a href="{{ url_for('results') }}">集計結果を見る</a> ・ <a href="{{ url_for('search') }}">商品検索・分類修正</a></nav>
 
 <h2>グループ名の設定</h2>
 <div class="card">
@@ -75,5 +74,24 @@
     </tbody>
   </table>
   {% endif %}
+</div>
+
+<h2>費目の追加・削除</h2>
+<div class="card">
+  <form action="{{ url_for('categories_create') }}" method="post" style="display:flex; gap:6px">
+    <input type="text" name="name" placeholder="例: 光熱費、通信費、住居費" style="padding:7px; width:220px">
+    <button type="submit" style="padding:7px 14px; font-size:0.85rem">費目を追加</button>
+  </form>
+  <ul style="list-style:none; margin:16px 0 0; padding:0; display:flex; gap:8px; flex-wrap:wrap">
+    {% for c in categories %}
+    <li style="display:flex; align-items:center; gap:4px; background:var(--gridline); border-radius:4px; padding:4px 4px 4px 10px; font-size:0.82rem">
+      {{ c }}
+      <form action="{{ url_for('categories_delete') }}" method="post" style="display:inline">
+        <input type="hidden" name="name" value="{{ c }}">
+        <button type="submit" title="使用中の費目は削除できません" style="background:none; color:var(--text-muted); padding:2px 6px; font-size:0.9rem">&times;</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
 </div>
 {% endblock %}

@@ -3,18 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}購入分類アプリ{% endblock %}</title>
+<title>{% block title %}家計簿アプリ{% endblock %}</title>
 <style>
   :root {
     color-scheme: light;
-    --surface-1:      #fcfcfb;
-    --page:           #f9f9f7;
-    --text-primary:   #0b0b0b;
-    --text-secondary: #52514e;
-    --text-muted:     #898781;
-    --gridline:       #e1e0d9;
-    --baseline:       #c3c2b7;
-    --border:         rgba(11,11,11,0.10);
+    --surface-1:      #EFE8DC;
+    --page:           #C9C1A5;
+    --text-primary:   #2E2A22;
+    --text-secondary: #5C5645;
+    --text-muted:     #8D8B71;
+    --gridline:       rgba(141,139,113,0.30);
+    --baseline:       #B89E77;
+    --border:         rgba(141,139,113,0.35);
+    --stripe:         rgba(184,158,119,0.18);
+    --accent:         #B89E77;
+    --on-accent:      #2E2A22;
+    --highlight-food: #F6D7DE;
+    --highlight-misc: #D6EAD6;
+    --sidebar-bg:     #3D3222;
+    --sidebar-text:   #FFFFFF;
 
     /* Fixed categorical order (never reassigned to a different name) */
     --cat-1: #2a78d6; /* blue */
@@ -30,14 +37,19 @@
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) {
       color-scheme: dark;
-      --surface-1:      #1a1a19;
-      --page:           #0d0d0d;
-      --text-primary:   #ffffff;
-      --text-secondary: #c3c2b7;
-      --text-muted:     #898781;
-      --gridline:       #2c2c2a;
-      --baseline:       #383835;
-      --border:         rgba(255,255,255,0.10);
+      --surface-1:      #2A2419;
+      --page:           #201C15;
+      --text-primary:   #EFE8DC;
+      --text-secondary: #C9C1A5;
+      --text-muted:     #8D8B71;
+      --gridline:       rgba(201,193,165,0.16);
+      --baseline:       #8D8B71;
+      --border:         rgba(239,232,220,0.12);
+      --stripe:         rgba(184,158,119,0.10);
+      --accent:         #D1B17A;
+      --on-accent:      #201C15;
+      --highlight-food: rgba(230,120,150,0.28);
+      --highlight-misc: rgba(110,190,130,0.22);
 
       --cat-1: #3987e5;
       --cat-2: #d95926;
@@ -52,14 +64,19 @@
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --surface-1:      #1a1a19;
-    --page:           #0d0d0d;
-    --text-primary:   #ffffff;
-    --text-secondary: #c3c2b7;
-    --text-muted:     #898781;
-    --gridline:       #2c2c2a;
-    --baseline:       #383835;
-    --border:         rgba(255,255,255,0.10);
+    --surface-1:      #2A2419;
+    --page:           #201C15;
+    --text-primary:   #EFE8DC;
+    --text-secondary: #C9C1A5;
+    --text-muted:     #8D8B71;
+    --gridline:       rgba(201,193,165,0.16);
+    --baseline:       #8D8B71;
+    --border:         rgba(239,232,220,0.12);
+    --stripe:         rgba(184,158,119,0.10);
+    --accent:         #D1B17A;
+    --on-accent:      #201C15;
+    --highlight-food: rgba(230,120,150,0.28);
+    --highlight-misc: rgba(110,190,130,0.22);
 
     --cat-1: #3987e5;
     --cat-2: #d95926;
@@ -79,8 +96,9 @@
     background: var(--page);
     color: var(--text-primary);
   }
-  .wrap { max-width: 960px; margin: 0 auto; padding: 24px 20px 64px; }
-  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .layout { display: flex; align-items: flex-start; max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 1.15rem; margin: 0 0 20px; }
+  h1 a { color: var(--text-primary); text-decoration: none; }
   h2 { font-size: 1.05rem; margin: 32px 0 12px; }
   .sub { color: var(--text-secondary); font-size: 0.9rem; margin: 0 0 24px; }
   .card {
@@ -90,14 +108,17 @@
     padding: 20px;
   }
   table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  tbody tr:nth-child(even) { background: var(--stripe); }
+  select.row-food { background: var(--highlight-food); }
+  select.row-misc { background: var(--highlight-misc); }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--gridline); }
   th { color: var(--text-secondary); font-weight: 600; font-size: 0.82rem; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .muted { color: var(--text-muted); }
   a.button, button {
     display: inline-block;
-    background: var(--cat-1);
-    color: #fff;
+    background: var(--accent);
+    color: var(--on-accent);
     border: none;
     border-radius: 6px;
     padding: 9px 16px;
@@ -116,16 +137,95 @@
   .bar-fill { display: flex; height: 100%; }
   .bar-seg { height: 100%; }
   .bar-amount { width: 90px; text-align: right; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-  nav { margin-bottom: 24px; }
-  nav a { color: var(--text-secondary); text-decoration: none; font-size: 0.88rem; }
   form.upload-form { border: 1px dashed var(--baseline); border-radius: 8px; padding: 24px; text-align: center; }
+
+  .sidebar {
+    width: 210px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    padding: 28px 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+  }
+  .sidebar h1 a { color: var(--sidebar-text); }
+  .sidenav { display: flex; flex-direction: column; gap: 3px; }
+  .sidenav a {
+    color: var(--sidebar-text);
+    text-decoration: none;
+    font-size: 0.95rem;
+    padding: 10px 12px;
+    border-radius: 7px;
+    border-left: 3px solid transparent;
+    opacity: 0.82;
+  }
+  .sidenav a:hover { background: rgba(255,255,255,0.10); opacity: 1; }
+  .sidenav a.active {
+    color: var(--sidebar-text);
+    font-weight: 700;
+    background: rgba(255,255,255,0.16);
+    border-left-color: var(--accent);
+    opacity: 1;
+  }
+  .sidenav-sub {
+    list-style: none;
+    margin: 2px 0 6px;
+    padding: 0 0 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    border-left: 1px solid rgba(255,255,255,0.16);
+    margin-left: 12px;
+  }
+  .sidenav-sub a {
+    display: block;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    font-size: 0.82rem;
+    padding: 6px 10px;
+    border-radius: 6px;
+    opacity: 0.68;
+  }
+  .sidenav-sub a:hover { background: rgba(255,255,255,0.08); opacity: 1; }
+  .content { flex: 1; min-width: 0; padding: 28px 24px 64px; }
+
+  @media (max-width: 760px) {
+    .layout { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; border-right: none;
+               border-bottom: 1px solid var(--gridline); padding: 20px 20px 12px; }
+    .sidenav { flex-direction: row; flex-wrap: wrap; }
+    .content { padding: 20px 20px 64px; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>購入分類アプリ</h1>
-  <p class="sub">レシートTSVから店舗ごとの購入額と、食費・雑費・介護費の分類集計を作成します</p>
-  {% block content %}{% endblock %}
+<div class="layout">
+  <aside class="sidebar">
+    <h1><a href="{{ url_for('home') }}">家計簿アプリ</a></h1>
+    <nav class="sidenav">
+      <a href="{{ url_for('home', month=selected_month, year=selected_year) }}" class="{% if request.endpoint == 'home' %}active{% endif %}">トップページ</a>
+      <a href="{{ url_for('data_page') }}" class="{% if request.endpoint == 'data_page' %}active{% endif %}">データ作成</a>
+      <a href="{{ url_for('search') }}" class="{% if request.endpoint == 'search' %}active{% endif %}">商品明細・分類修正</a>
+      <a href="{{ url_for('results', month=selected_month, year=selected_year) }}" class="{% if request.endpoint == 'results' %}active{% endif %}">集計結果</a>
+      <ul class="sidenav-sub">
+        {% for g in nav_groups %}
+        <li><a href="{{ url_for('results', month=selected_month, year=selected_year) }}#group-{{ g.name }}">{{ g.name }}</a></li>
+        {% endfor %}
+        <li><a href="{{ url_for('results', month=selected_month, year=selected_year) }}#category-section">費目ごとの内訳</a></li>
+        <li><a href="{{ url_for('results', month=selected_month, year=selected_year) }}#group-breakdown-section">グループごとの購入額</a></li>
+        <li><a href="{{ url_for('results', month=selected_month, year=selected_year) }}#store-section">店舗ごとの購入額</a></li>
+        <li><a href="{{ url_for('results', month=selected_month, year=selected_year) }}#store-category-section">店舗×費目明細</a></li>
+      </ul>
+      <a href="{{ url_for('groups') }}" class="{% if request.endpoint == 'groups' %}active{% endif %}">設定</a>
+    </nav>
+  </aside>
+  <main class="content">
+    <p class="sub">レシートの取り込みと手入力で支出を記録し、店舗・費目・月/年別に集計します</p>
+    {% block content %}{% endblock %}
+  </main>
 </div>
 </body>
 </html>

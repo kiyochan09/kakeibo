@@ -1,6 +1,35 @@
 {% extends "base.html" %}
+
+{% macro row_class(category) %}{% if category == '食費' %}row-food{% elif category == '雑費' %}row-misc{% endif %}{% endmacro %}
+
+{% macro name_edit_form(it) %}
+<details>
+  <summary style="cursor:pointer; font-size:0.8rem; color:var(--text-secondary)">修正</summary>
+  <form action="{{ url_for('items_update') }}" method="post" style="display:flex; gap:6px; align-items:center; margin-top:6px">
+    <input type="hidden" name="item_id" value="{{ it.id }}">
+    <input type="text" name="store" value="{{ it.store }}" placeholder="店舗" style="width:140px">
+    <input type="text" name="name" value="{{ it.name }}" placeholder="品名" style="width:160px">
+    <button type="submit" style="padding:4px 10px; font-size:0.8rem">保存</button>
+  </form>
+</details>
+{% endmacro %}
+
+{% macro store_fix_form(it, same_date_count) %}
+<details>
+  <summary style="cursor:pointer; font-size:0.8rem; color:var(--text-secondary)">修正</summary>
+  <form action="{{ url_for('fix_store_by_date') }}" method="post" style="display:flex; gap:6px; align-items:center; margin-top:6px; flex-wrap:wrap">
+    <input type="hidden" name="date" value="{{ it.date }}">
+    <span class="muted" style="font-size:0.78rem">{{ it.date }} ／ {{ "{:,.0f}".format(it.amount) }}円 の店舗:</span>
+    <input type="text" name="store" placeholder="店舗名" style="width:160px">
+    <button type="submit" style="padding:4px 10px; font-size:0.8rem">保存</button>
+    {% if same_date_count and same_date_count > 1 %}
+      <span class="muted" style="font-size:0.75rem">この日の空欄{{ same_date_count }}件をまとめて修正します</span>
+    {% endif %}
+  </form>
+</details>
+{% endmacro %}
+
 {% block content %}
-<nav><a href="{{ url_for('index') }}">&larr; アップロードに戻る</a> ・ <a href="{{ url_for('results') }}">集計結果を見る</a></nav>
 
 <h2>商品を検索して分類を修正</h2>
 <div class="card">
@@ -29,6 +58,64 @@
   </p>
 </div>
 
+<h2 id="month-list-section">月から商品を選んで修正</h2>
+<div class="card">
+  <form action="{{ url_for('search') }}#month-list-section" method="get" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+    <label style="font-size:0.85rem; color:var(--text-secondary)">月:</label>
+    <select name="list_month" style="padding:6px 8px">
+      <option value="" {% if not list_month %}selected{% endif %}>選択してください</option>
+      {% for m in months %}
+        <option value="{{ m }}" {% if m == list_month %}selected{% endif %}>{{ month_labels[m] }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" style="padding:6px 14px; font-size:0.85rem">表示</button>
+  </form>
+</div>
+
+{% if list_month %}
+<div class="card" style="overflow-x:auto; margin-top:12px">
+  <p class="muted" style="font-size:0.85rem; margin-top:0">
+    {{ list_month_label }}: {{ list_items|length }}件。品名が文字化けしている場合はテキストを直接編集し、分類が誤っている場合はプルダウンで選び直して保存してください。
+  </p>
+  {% if not list_items %}
+  <p class="muted" style="font-size:0.85rem; margin:0">この月のデータはありません。</p>
+  {% else %}
+  <table>
+    <thead>
+      <tr><th>日付</th><th>店舗</th><th class="num">金額</th><th>品名・分類を修正</th></tr>
+    </thead>
+    <tbody>
+      {% for it in list_items %}
+      <tr id="list-row-{{ it.id }}">
+        <td>{{ it.date }}</td>
+        <td>{{ it.store }}</td>
+        <td class="num">{{ "{:,.0f}".format(it.amount) }}</td>
+        <td>
+          <form action="{{ url_for('search_set_category') }}" method="post" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
+            <input type="hidden" name="item_id" value="{{ it.id }}">
+            <input type="hidden" name="list_month" value="{{ list_month }}">
+            <input type="text" name="name" value="{{ it.name }}" style="width:170px; padding:5px 6px; font-size:0.85rem">
+            <select name="category" class="{{ row_class(it.category) }}">
+              {% for c in all_categories %}
+                <option value="{{ c }}" {% if c == it.category %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" style="padding:5px 10px; font-size:0.82rem">保存</button>
+            {% if it.category_override %}<span class="muted" title="手動で分類を固定済み">🔒</span>{% endif %}
+            <label style="font-size:0.75rem; color:var(--text-secondary); display:flex; align-items:center; gap:4px; white-space:nowrap">
+              <input type="checkbox" name="also_keyword" value="1">
+              同じ品名も一括修正
+            </label>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+
 {% if has_query %}
 <h2>検索結果（{{ results|length }}件{% if results|length == 300 %}、最大300件まで表示{% endif %}）</h2>
 <div class="card" style="overflow-x:auto">
@@ -55,7 +142,7 @@
             <input type="hidden" name="date" value="{{ date }}">
             <input type="hidden" name="store" value="{{ store }}">
             <input type="hidden" name="filter_category" value="{{ filter_category }}">
-            <select name="category">
+            <select name="category" class="{{ row_class(it.category) }}">
               {% for c in categories %}
                 <option value="{{ c }}" {% if c == it.category %}selected{% endif %}>{{ c }}</option>
               {% endfor %}
@@ -72,6 +159,67 @@
     </tbody>
   </table>
   {% endif %}
+</div>
+{% endif %}
+
+{% if blank_store_items %}
+<h2 id="blank-store-section">店舗が空欄の商品（{{ blank_store_items|length }}件） &mdash; 修正できます</h2>
+<div class="card">
+  <p class="muted" style="font-size:0.85rem; margin-top:0">
+    レシート取り込み時に店舗名が読み取れなかった行です。品名ではなく、日付・金額を手がかりに店舗名を入力してください。
+    同じ日付の空欄行は同じ買い物とみなし、まとめて同じ店舗名に修正されます。
+  </p>
+  <table>
+    <thead>
+      <tr><th>日付</th><th>品名</th><th class="num">金額</th><th>分類</th><th>修正</th></tr>
+    </thead>
+    <tbody>
+      {% for it in blank_store_items %}
+      <tr>
+        <td>{{ it.date }}</td>
+        <td>{{ it.name }}</td>
+        <td class="num">{{ "{:,.0f}".format(it.amount) }}</td>
+        <td>{{ it.category }}</td>
+        <td>{{ store_fix_form(it, blank_store_counts_by_date.get(it.date)) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if unclassified %}
+<h2 id="unclassified-section">未分類の商品（{{ unclassified|length }}件） &mdash; 分類を選んで辞書に登録できます</h2>
+<div class="card">
+  <p class="muted" style="font-size:0.85rem; margin-top:0">
+    キーワードを短く編集してから登録すると、以後のアップロードで似た商品名にも一致しやすくなります。登録すると蓄積データ全体が再分類されます。
+    品名が文字化けしている場合は「修正」から読める名前に直せます。
+  </p>
+  <table>
+    <thead>
+      <tr><th>日付</th><th>店舗</th><th>品名</th><th class="num">金額</th><th>分類登録</th><th>修正</th></tr>
+    </thead>
+    <tbody>
+      {% for it in unclassified %}
+      <tr>
+        <td>{{ it.date }}</td>
+        <td>{{ it.store }}</td>
+        <td>{{ it.name }}</td>
+        <td class="num">{{ "{:,.0f}".format(it.amount) }}</td>
+        <td>
+          <form action="{{ url_for('confirm') }}" method="post" style="display:flex; gap:6px; align-items:center">
+            <input type="text" name="keyword" value="{{ it.name }}" style="width:160px">
+            <select name="category">
+              {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+            </select>
+            <button type="submit" style="padding:5px 10px; font-size:0.82rem">登録</button>
+          </form>
+        </td>
+        <td>{{ name_edit_form(it) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% endif %}
 {% endblock %}
