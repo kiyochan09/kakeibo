@@ -314,7 +314,7 @@ def delete_manual_item(item_id):
     conn.close()
 
 
-def update_item(item_id, store=None, name=None):
+def update_item(item_id, store=None, name=None, amount=None):
     fields = []
     values = []
     if store:
@@ -323,6 +323,9 @@ def update_item(item_id, store=None, name=None):
     if name:
         fields.append("name = ?")
         values.append(name)
+    if amount is not None:
+        fields.append("amount = ?")
+        values.append(amount)
     if not fields:
         return
     values.append(item_id)

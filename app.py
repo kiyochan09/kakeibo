@@ -417,13 +417,13 @@ def results_set_category():
     item_id = request.form.get("item_id", "")
     category = request.form.get("category", "").strip()
     name = request.form.get("name", "").strip()
+    item_store = request.form.get("item_store", "").strip()
     also_keyword = request.form.get("also_keyword") == "1"
     month = request.form.get("month") or None
     year = request.form.get("year") or None
-
     if item_id.isdigit() and category in db.get_categories():
-        if name:
-            db.update_item(int(item_id), name=name)
+        if name or item_store:
+            db.update_item(int(item_id), store=item_store or None, name=name or None)
         db.set_item_category(int(item_id), category)
         if also_keyword and name:
             data = load_keywords()
@@ -456,17 +456,8 @@ def items_update():
     item_id = request.form.get("item_id", "")
     store = request.form.get("store", "").strip()
     name = request.form.get("name", "").strip()
-    amount = request.form.get("amount", "").strip()
-
-    amount_v = None
-    if amount:
-        try:
-            amount_v = float(amount)
-        except ValueError:
-            amount_v = None
-
-    if item_id.isdigit() and (store or name or amount_v is not None):
-        db.update_item(int(item_id), store=store or None, name=name or None, amount=amount_v)
+    if item_id.isdigit() and (store or name):
+        db.update_item(int(item_id), store=store or None, name=name or None)
         db.reclassify_all()
     return search_redirect("unclassified-section")
 
@@ -585,6 +576,15 @@ def categories_delete():
 SEARCH_FILTER_FIELDS = ("q", "date", "store", "filter_category")
 
 
+def normalize_date_filter(date_str):
+    """Zero-pad month/day so "2026/5" prefix-matches dates stored as
+    "2026/05/03" the same way "2026/05" already does.
+    """
+    parts = date_str.split("/")
+    padded = [parts[0]] + [p.zfill(2) if p.isdigit() else p for p in parts[1:]]
+    return "/".join(padded)
+
+
 @app.route("/search")
 def search():
     keyword = request.args.get("q", "").strip()
@@ -595,7 +595,7 @@ def search():
     list_month = request.args.get("list_month") or None
 
     results = (
-        db.search_items(keyword=keyword, date=date, store=store, category=filter_category)
+        db.search_items(keyword=keyword, date=normalize_date_filter(date), store=store, category=filter_category)
         if has_query
         else []
     )
@@ -637,12 +637,19 @@ def search_set_category():
     item_id = request.form.get("item_id", "")
     category = request.form.get("category", "").strip()
     name = request.form.get("name", "").strip()
+    item_store = request.form.get("item_store", "").strip()
+    amount = request.form.get("amount", "").strip()
     also_keyword = request.form.get("also_keyword") == "1"
     list_month = request.form.get("list_month") or None
-
+    amount_v = None
+    if amount:
+        try:
+            amount_v = float(amount)
+        except ValueError:
+            amount_v = None
     if item_id.isdigit() and category in db.get_categories():
-        if name:
-            db.update_item(int(item_id), name=name)
+        if name or amount_v is not None or item_store:
+            db.update_item(int(item_id), store=item_store or None, name=name or None, amount=amount_v)
         db.set_item_category(int(item_id), category)
         if also_keyword and name:
             data = load_keywords()

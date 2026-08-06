@@ -5,10 +5,11 @@
 {% macro name_edit_form(it) %}
 <details>
   <summary style="cursor:pointer; font-size:0.8rem; color:var(--text-secondary)">修正</summary>
-  <form action="{{ url_for('items_update') }}" method="post" style="display:flex; gap:6px; align-items:center; margin-top:6px">
+  <form action="{{ url_for('items_update') }}" method="post" style="display:flex; gap:6px; align-items:center; margin-top:6px; flex-wrap:wrap">
     <input type="hidden" name="item_id" value="{{ it.id }}">
     <input type="text" name="store" value="{{ it.store }}" placeholder="店舗" style="width:140px">
     <input type="text" name="name" value="{{ it.name }}" placeholder="品名" style="width:160px">
+    <input type="number" name="amount" value="{{ "{:.0f}".format(it.amount) }}" step="1" style="width:90px">
     <button type="submit" style="padding:4px 10px; font-size:0.8rem">保存</button>
   </form>
 </details>
@@ -88,10 +89,16 @@
       {% for it in list_items %}
       <tr id="list-row-{{ it.id }}">
         <td>{{ it.date }}</td>
-        <td>{{ it.store }}</td>
-        <td class="num">{{ "{:,.0f}".format(it.amount) }}</td>
         <td>
-          <form action="{{ url_for('search_set_category') }}" method="post" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
+          <input type="text" name="item_store" value="{{ it.store }}" form="list-form-{{ it.id }}"
+                 style="width:120px; padding:5px 6px; font-size:0.85rem">
+        </td>
+        <td class="num">
+          <input type="number" name="amount" value="{{ "{:.0f}".format(it.amount) }}" step="1"
+                 form="list-form-{{ it.id }}" style="width:90px; padding:5px 6px; font-size:0.85rem; text-align:right">
+        </td>
+        <td>
+          <form id="list-form-{{ it.id }}" action="{{ url_for('search_set_category') }}" method="post" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
             <input type="hidden" name="item_id" value="{{ it.id }}">
             <input type="hidden" name="list_month" value="{{ list_month }}">
             <input type="text" name="name" value="{{ it.name }}" style="width:170px; padding:5px 6px; font-size:0.85rem">
@@ -130,14 +137,22 @@
       {% for it in results %}
       <tr id="row-{{ it.id }}">
         <td>{{ it.date }}</td>
-        <td>{{ it.store }}</td>
-        <td>{{ it.name }}</td>
-        <td class="num">{{ "{:,.0f}".format(it.amount) }}</td>
+        <td>
+          <input type="text" name="item_store" value="{{ it.store }}" form="row-form-{{ it.id }}"
+                 style="width:120px; padding:5px 6px; font-size:0.85rem">
+        </td>
+        <td>
+          <input type="text" name="name" value="{{ it.name }}" form="row-form-{{ it.id }}"
+                 style="width:150px; padding:5px 6px; font-size:0.85rem">
+        </td>
+        <td class="num">
+          <input type="number" name="amount" value="{{ "{:.0f}".format(it.amount) }}" step="1"
+                 form="row-form-{{ it.id }}" style="width:90px; padding:5px 6px; font-size:0.85rem; text-align:right">
+        </td>
         <td>{{ it.category }}{% if it.category_override %} <span class="muted" title="手動で分類を固定済み">🔒</span>{% endif %}</td>
         <td>
-          <form action="{{ url_for('search_set_category') }}" method="post" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
+          <form id="row-form-{{ it.id }}" action="{{ url_for('search_set_category') }}" method="post" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
             <input type="hidden" name="item_id" value="{{ it.id }}">
-            <input type="hidden" name="name" value="{{ it.name }}">
             <input type="hidden" name="q" value="{{ keyword }}">
             <input type="hidden" name="date" value="{{ date }}">
             <input type="hidden" name="store" value="{{ store }}">
