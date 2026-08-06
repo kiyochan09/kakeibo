@@ -456,8 +456,17 @@ def items_update():
     item_id = request.form.get("item_id", "")
     store = request.form.get("store", "").strip()
     name = request.form.get("name", "").strip()
-    if item_id.isdigit() and (store or name):
-        db.update_item(int(item_id), store=store or None, name=name or None)
+    amount = request.form.get("amount", "").strip()
+
+    amount_v = None
+    if amount:
+        try:
+            amount_v = float(amount)
+        except ValueError:
+            amount_v = None
+
+    if item_id.isdigit() and (store or name or amount_v is not None):
+        db.update_item(int(item_id), store=store or None, name=name or None, amount=amount_v)
         db.reclassify_all()
     return search_redirect("unclassified-section")
 
