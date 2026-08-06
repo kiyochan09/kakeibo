@@ -36,13 +36,7 @@
 </form>
 
 <h2 id="manual-section">手入力した支出（{{ manual_items|length }}件）{% if selected_month_label %}（{{ selected_month_label }}）{% elif selected_year_label %}（{{ selected_year_label }}）{% endif %}</h2>
-{% if not selected_month and not selected_year %}
-<div class="card">
-  <p class="muted" style="font-size:0.85rem; margin:0">
-    月または年を選択すると、その期間に入力した支出が一覧表示されます。追加・編集は<a href="{{ url_for('data_page') }}">データ作成</a>ページから行えます。
-  </p>
-</div>
-{% elif manual_items %}
+{% if manual_items %}
 <div class="card" style="overflow-x:auto">
   <table>
     <thead>
@@ -55,60 +49,15 @@
     </tbody>
   </table>
 </div>
-{% endif %}
-
-<h2 id="review-section">商品一覧と品名・分類を修正{% if selected_month_label %}（{{ selected_month_label }}）{% elif selected_year_label %}（{{ selected_year_label }}）{% endif %}</h2>
-{% if not selected_month and not selected_year %}
+{% else %}
 <div class="card">
   <p class="muted" style="font-size:0.85rem; margin:0">
-    月または年を選択すると、その期間の商品を一覧で分類チェック・修正できます。
+    手入力した支出はまだありません。追加は<a href="{{ url_for('data_page') }}">データ作成</a>ページから行えます。
   </p>
 </div>
-{% else %}
-<div class="card" style="overflow-x:auto">
-  <details>
-    <summary style="cursor:pointer; font-size:0.9rem; color:var(--text-secondary)">
-      商品一覧を表示（{{ review_items|length }}件）
-    </summary>
-    <p class="muted" style="font-size:0.85rem; margin:10px 0 0">
-      品名が文字化けしている場合はテキストを直接編集し、分類が誤っている場合はプルダウンで選び直して保存してください。
-    </p>
-    <table>
-      <thead>
-        <tr><th>日付</th><th>店舗</th><th class="num">金額</th><th>品名・分類を修正</th></tr>
-      </thead>
-      <tbody>
-        {% for it in review_items %}
-      <tr id="row-{{ it.id }}">
-        <td>{{ it.date }}</td>
-        <td>{{ it.store }}</td>
-        <td class="num">{{ "{:,.0f}".format(it.amount) }}</td>
-        <td>
-          <form action="{{ url_for('results_set_category') }}" method="post" style="display:flex; gap:6px; align-items:center; flex-wrap:wrap">
-            <input type="hidden" name="item_id" value="{{ it.id }}">
-            <input type="hidden" name="month" value="{{ selected_month or '' }}">
-            <input type="hidden" name="year" value="{{ selected_year or '' }}">
-            <input type="text" name="name" value="{{ it.name }}" style="width:170px; padding:5px 6px; font-size:0.85rem">
-            <select name="category" class="{% if it.category == '食費' %}row-food{% elif it.category == '雑費' %}row-misc{% endif %}">
-              {% for c in all_categories %}
-                <option value="{{ c }}" {% if c == it.category %}selected{% endif %}>{{ c }}</option>
-              {% endfor %}
-            </select>
-            <button type="submit" style="padding:5px 10px; font-size:0.82rem">保存</button>
-            {% if it.category_override %}<span class="muted" title="手動で分類を固定済み">🔒</span>{% endif %}
-            <label style="font-size:0.75rem; color:var(--text-secondary); display:flex; align-items:center; gap:4px; white-space:nowrap">
-              <input type="checkbox" name="also_keyword" value="1">
-              同じ品名も一括修正
-            </label>
-          </form>
-        </td>
-      </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </details>
-</div>
 {% endif %}
+
+
 
 <h2>購入店舗と金額の一覧（グループ別・日付順）{% if selected_month_label %}（{{ selected_month_label }}）{% elif selected_year_label %}（{{ selected_year_label }}）{% endif %}</h2>
 {% for section in daily_group_sections %}
@@ -116,6 +65,9 @@
   <p style="margin:0 0 8px; font-weight:600; font-size:0.92rem">
     {{ section.group }} <span class="muted" style="font-weight:400">（{{ "{:,.0f}".format(section.total) }}円）</span>
   </p>
+  {% if not section.rows %}
+  <p class="muted" style="font-size:0.85rem; margin:0">この期間のデータはありません。</p>
+  {% else %}
   <table>
     <thead>
       <tr><th>日付</th><th>店舗</th><th class="num">金額</th></tr>
@@ -130,6 +82,7 @@
       {% endfor %}
     </tbody>
   </table>
+  {% endif %}
 </div>
 {% endfor %}
 

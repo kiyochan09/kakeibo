@@ -211,6 +211,7 @@
       <a href="{{ url_for('search') }}" class="{% if request.endpoint == 'search' %}active{% endif %}">商品明細・分類修正</a>
       <a href="{{ url_for('results', month=selected_month, year=selected_year) }}" class="{% if request.endpoint == 'results' %}active{% endif %}">集計結果</a>
       <ul class="sidenav-sub">
+        <li><a href="{{ url_for('results', month=selected_month, year=selected_year) }}#manual-section">手入力した支出</a></li>
         {% for g in nav_groups %}
         <li><a href="{{ url_for('results', month=selected_month, year=selected_year) }}#group-{{ g.name }}">{{ g.name }}</a></li>
         {% endfor %}

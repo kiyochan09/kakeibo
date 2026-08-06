@@ -162,10 +162,10 @@ def summarize(items, store_groups, all_categories, all_group_names=None):
     }
 
 
-def build_daily_group_sections(month, year, store_groups):
+def build_daily_group_sections(month, year, store_groups, all_group_names=None):
     rows = db.get_daily_store_totals(month=month, year=year)
-    by_group = {}
-    order = []
+    by_group = {g: [] for g in (all_group_names or [])}
+    order = list(by_group.keys())
     for row in rows:
         group_name = store_groups.get(row["store"], {}).get("name", UNGROUPED_LABEL)
         if group_name not in by_group:
@@ -283,17 +283,21 @@ def home():
     items = db.get_items(month=month, year=year)
     summary = summarize(items, store_groups, all_categories)
 
+    years = db.get_years()
+    pie_year = year or (years[-1] if years else None)
     pie_slices, pie_total = ([], 0.0)
-    if year:
+    if pie_year:
+        pie_items = items if pie_year == year else db.get_items(year=pie_year)
+        pie_category_totals = summarize(pie_items, store_groups, all_categories)["category_totals"]
         pie_slices, pie_total = build_pie_chart(
-            summary["category_totals"], category_color_map(all_categories)
+            pie_category_totals, category_color_map(all_categories)
         )
 
     return render_template(
         "home.html",
         all_categories=all_categories,
         category_colors=category_color_map(all_categories),
-        years=db.get_years(),
+        years=years,
         selected_month=month,
         selected_year=year,
         selected_year_label=f"{year}年" if year else None,
@@ -302,6 +306,7 @@ def home():
         grand_total=summary["grand_total"],
         pie_slices=pie_slices,
         pie_total=pie_total,
+        pie_year_label=f"{pie_year}年" if pie_year else None,
     )
 
 
@@ -379,22 +384,11 @@ def results():
         selected_year=year,
         selected_year_label=f"{year}年" if year else None,
         store_groups=store_groups,
-        daily_group_sections=build_daily_group_sections(month, year, store_groups),
+        daily_group_sections=build_daily_group_sections(month, year, store_groups, all_group_names),
         manual_items=db.get_manual_items(month=month, year=year),
-        review_items=items,
         today=datetime.now().strftime("%Y-%m-%d"),
         **summary,
     )
-
-
-def results_redirect(month=None, year=None, anchor=None):
-    kwargs = {}
-    if month:
-        kwargs["month"] = month
-    elif year:
-        kwargs["year"] = year
-    url = url_for("results", **kwargs)
-    return redirect(f"{url}#{anchor}" if anchor else url)
 
 
 def manual_redirect(return_to, month=None, year=None, anchor=None):
@@ -411,32 +405,6 @@ def manual_redirect(return_to, month=None, year=None, anchor=None):
 def search_redirect(anchor=None):
     url = url_for("search")
     return redirect(f"{url}#{anchor}" if anchor else url)
-
-
-@app.route("/results/set-category", methods=["POST"])
-def results_set_category():
-    item_id = request.form.get("item_id", "")
-    category = request.form.get("category", "").strip()
-    name = request.form.get("name", "").strip()
-    item_store = request.form.get("item_store", "").strip()
-    also_keyword = request.form.get("also_keyword") == "1"
-    month = request.form.get("month") or None
-    year = request.form.get("year") or None
-    if item_id.isdigit() and category in db.get_categories():
-        if name or item_store:
-            db.update_item(int(item_id), store=item_store or None, name=name or None)
-        db.set_item_category(int(item_id), category)
-        if also_keyword and name:
-            data = load_keywords()
-            bucket = data["item_keywords"].setdefault(category, [])
-            if name not in bucket:
-                bucket.append(name)
-            save_keywords(data)
-            db.reclassify_all()
-
-    anchor = f"row-{item_id}" if item_id.isdigit() else "review-section"
-    return results_redirect(month, year, anchor)
-
 
 @app.route("/confirm", methods=["POST"])
 def confirm():

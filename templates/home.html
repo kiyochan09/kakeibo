@@ -12,7 +12,7 @@
     </select>
   </span>
   <button type="submit" style="padding:6px 14px; font-size:0.85rem">表示</button>
-  <span class="muted" style="font-size:0.78rem">年を選ぶと、その年の円グラフが表示されます</span>
+  <span class="muted" style="font-size:0.78rem">円グラフは指定した年、未指定の場合は最新年を表示します</span>
 </form>
 
 <div class="card">
@@ -59,7 +59,7 @@
 {% endif %}
 
 {% if pie_slices %}
-<h2>年間の費目別支出（円グラフ）（{{ selected_year_label }}）</h2>
+<h2>年間の費目別支出（円グラフ）（{{ pie_year_label }}）</h2>
 <div class="card" style="display:flex; gap:28px; flex-wrap:wrap; align-items:center">
   <svg viewBox="0 0 220 220" width="220" height="220" style="flex-shrink:0">
     {% for s in pie_slices %}
