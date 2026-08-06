@@ -121,12 +121,12 @@ def rescale_to_declared_totals(items):
             l["amount"] = l["raw_amount"] * scale
 
 
-def summarize(items, store_groups, all_categories):
+def summarize(items, store_groups, all_categories, all_group_names=None):
     store_totals = {}
     store_category = {}
     category_totals = {c: 0.0 for c in all_categories}
-    group_totals = {}
-    group_category = {}
+    group_totals = {g: 0.0 for g in (all_group_names or [])}
+    group_category = {g: {c: 0.0 for c in all_categories} for g in (all_group_names or [])}
     unclassified = []
 
     for it in items:
@@ -356,10 +356,11 @@ def results():
     month, year = month_year_from_args()
 
     store_groups = db.get_store_group_map()
+    all_group_names = [g["name"] for g in db.get_groups()]
     categories = db.get_categories()
     all_categories = categories + [UNCLASSIFIED]
     items = db.get_items(month=month, year=year)
-    summary = summarize(items, store_groups, all_categories)
+    summary = summarize(items, store_groups, all_categories, all_group_names)
 
     months = db.get_months()
     month_labels = {m: format_month(m) for m in months}
